@@ -84,7 +84,45 @@ h1, h2 {
     border-radius: 5px;
 }
 
-/* Carousel */
+/* Spread Display */
+.spread {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.spread-card-wrapper {
+    text-align: center;
+    animation: fadeIn 1s ease;
+}
+
+.spread-card-img {
+    width: 120px;
+    height: 200px;
+    background-size: cover;
+    background-position: center;
+    border-radius: 8px;
+    border: 2px solid var(--accent-color);
+    box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+}
+
+.reading {
+    max-width: 800px;
+    background: rgba(0,0,0,0.6);
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid var(--accent-color);
+    line-height: 1.6;
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 .carousel-container {
     perspective: 1000px;
     width: 100%;

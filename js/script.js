@@ -97,18 +97,16 @@ async function initCarousel() {
         state.deck = cards;
         
         carousel.innerHTML = '';
-        const radius = 400; // Distance from center
         const totalCards = cards.length;
+        // Calculate radius based on card width (200px) and count to prevent overlap
+        const radius = Math.round((200 / 2) / Math.tan(Math.PI / totalCards)) + 50; 
         const angleStep = 360 / totalCards;
 
         cards.forEach((card, index) => {
             const el = document.createElement('div');
             el.className = 'card';
-            // Use back of card initially, flip when selected? 
-            // For now, let's show the face so we can see them.
             el.style.backgroundImage = `url('${card.image}')`;
             el.dataset.index = index;
-            el.dataset.name = card.name;
             
             // Position in 3D circle
             const angle = index * angleStep;
@@ -117,6 +115,7 @@ async function initCarousel() {
             carousel.appendChild(el);
         });
 
+        state.radius = radius; // Store for updateCarousel
         updateCarousel();
     } catch (err) {
         console.error("Failed to load deck:", err);
@@ -126,7 +125,9 @@ async function initCarousel() {
 function updateCarousel() {
     const angleStep = 360 / state.deck.length;
     const currentAngle = -state.currentCardIndex * angleStep;
-    carousel.style.transform = `translateZ(-400px) rotateY(${currentAngle}deg)`;
+    // Use stored radius or default
+    const r = state.radius || 400;
+    carousel.style.transform = `translateZ(-${r}px) rotateY(${currentAngle}deg)`;
     
     // Highlight current card
     document.querySelectorAll('.card').forEach((el, i) => {
@@ -160,14 +161,93 @@ function selectCurrentCard() {
     cardEl.style.boxShadow = "0 0 50px #ffd700";
     
     if (state.selectedCards.length >= 3) {
-        setTimeout(() => {
-            switchScreen('result');
-            performReading(); // Transition to next phase
-        }, 1000);
+        state.gestureRecognizer = null; // Stop recognizing gestures
+        state.webcamRunning = false;
+        const track = video.srcObject.getTracks()[0];
+        if (track) track.stop(); // Stop camera
+        
+        switchScreen('result');
+        renderSpread();
+        performReading(); 
     }
 }
 
-// --- Gesture Logic ---
+function renderSpread() {
+    const spreadContainer = document.getElementById('spread-display');
+    spreadContainer.innerHTML = '';
+    const positions = ['过去', '现在', '未来'];
+    
+    state.selectedCards.forEach((card, index) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'spread-card-wrapper';
+        
+        const img = document.createElement('div');
+        img.className = 'spread-card-img';
+        img.style.backgroundImage = `url('${card.image}')`;
+        
+        const label = document.createElement('p');
+        label.innerText = `${positions[index]}: ${card.name}`;
+        
+        wrapper.appendChild(img);
+        wrapper.appendChild(label);
+        spreadContainer.appendChild(wrapper);
+    });
+}
+
+async function performReading() {
+    const readingContent = document.getElementById('reading-content');
+    readingContent.innerHTML = '<p class="loading-text">正在连接宇宙能量...</p>';
+    
+    // Construct Prompt
+    const cardsText = state.selectedCards.map((c, i) => 
+        `第${i+1}张 (${['过去', '现在', '未来'][i]}): ${c.name}`
+    ).join(', ');
+    
+    const prompt = `
+    你是一位专业的塔罗牌占卜师。用户想咨询的方向是：${state.topic}。
+    抽到的牌阵（时间流）如下：
+    ${cardsText}
+    
+    请根据牌意和位置，结合用户的问题方向，给出一个神秘、准确且富有启发的解读。
+    请分三段解读：
+    1. 牌面分析
+    2. 综合启示
+    3. 行动建议
+    `;
+
+    // Call DeepSeek API
+    try {
+        const API_KEY = 'YOUR_DEEPSEEK_API_KEY'; // User needs to provide this
+        const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_KEY}`
+            },
+            body: JSON.stringify({
+                model: "deepseek-chat",
+                messages: [
+                    {"role": "system", "content": "你是一位神秘而智慧的塔罗占卜师。"},
+                    {"role": "user", "content": prompt}
+                ]
+            })
+        });
+
+        if (!response.ok) throw new Error('API request failed');
+        
+        const data = await response.json();
+        const content = data.choices[0].message.content;
+        
+        // Typewriter effect or simple HTML render
+        readingContent.innerHTML = content.replace(/\n/g, '<br>');
+        
+    } catch (err) {
+        console.error("Reading failed:", err);
+        readingContent.innerHTML = `<p>宇宙信号连接中断... 请稍后再试。<br>错误信息: ${err.message}</p>
+        <p>（请在代码中配置有效的 API Key）</p>`;
+    }
+}
+
 // We need to track hand movement for "Swipe" because static gestures aren't enough for left/right
 let lastHandX = null;
 
