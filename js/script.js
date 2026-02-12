@@ -565,6 +565,8 @@ async function performReading() {
     1. 牌面分析（逐张分析每张牌的正位/逆位含义）
     2. 综合启示
     3. 行动建议
+    
+    重要：请以纯文本的形式给出，不要使用任何markdown格式（如**、##等）和emoji表情符号。
     `;
 
     // Call DeepSeek API with streaming
@@ -592,8 +594,8 @@ async function performReading() {
         const decoder = new TextDecoder();
         let buffer = '';
         let currentP = document.createElement('p');
-        currentP.classList.add('visible');
         readingContent.appendChild(currentP);
+        let charIndex = 0; // Track character index for staggered animation
         
         while (true) {
             const { done, value } = await reader.read();
@@ -616,22 +618,27 @@ async function performReading() {
                         const content = json.choices[0]?.delta?.content;
                         
                         if (content) {
-                            // Check if content contains newline - create new paragraph
-                            if (content.includes('\n')) {
-                                const parts = content.split('\n');
-                                currentP.textContent += parts[0];
+                            // Process each character
+                            for (let i = 0; i < content.length; i++) {
+                                const char = content[i];
                                 
-                                // Create new paragraphs for remaining parts
-                                for (let i = 1; i < parts.length; i++) {
-                                    if (parts[i].trim().length > 0) {
+                                // Check for newline
+                                if (char === '\n') {
+                                    // Skip empty paragraphs
+                                    if (currentP.textContent.trim().length > 0) {
                                         currentP = document.createElement('p');
-                                        currentP.classList.add('visible');
-                                        currentP.textContent = parts[i];
                                         readingContent.appendChild(currentP);
+                                        charIndex = 0; // Reset for new paragraph
                                     }
+                                } else {
+                                    // Wrap character in span with fade-in animation
+                                    const span = document.createElement('span');
+                                    span.textContent = char;
+                                    span.className = 'fade-char';
+                                    span.style.animationDelay = `${charIndex * 0.03}s`; // 30ms delay per character
+                                    currentP.appendChild(span);
+                                    charIndex++;
                                 }
-                            } else {
-                                currentP.textContent += content;
                             }
                             
                             // Auto-scroll to bottom
