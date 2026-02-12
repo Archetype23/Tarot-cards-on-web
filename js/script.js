@@ -12,7 +12,14 @@ const state = {
     currentCardIndex: 0,
     gestureRecognizer: null,
     webcamRunning: false,
-    lastGestureTime: 0
+    lastGestureTime: 0,
+    // Momentum carousel
+    carouselAngle: 0,       // Current continuous angle
+    carouselVelocity: 0,    // Angular velocity (degrees per frame)
+    friction: 0.96,         // Normal deceleration
+    braking: false,         // Open_Palm braking active
+    angleStep: 0,           // Degrees per card
+    isSelecting: false,     // Lock during card reveal animation
 };
 
 // --- DOM Elements ---
@@ -158,26 +165,31 @@ async function initCarousel() {
     try {
         const response = await fetch('assets/tarot-data.json');
         const cards = await response.json();
-        // Shuffle the deck so card positions are random (blind draw)
-        state.deck = shuffleArray([...cards]);
+        // Shuffle and assign upright/reversed randomly
+        state.deck = shuffleArray([...cards]).map(card => ({
+            ...card,
+            reversed: Math.random() < 0.5
+        }));
 
         carousel.innerHTML = '';
         const totalCards = state.deck.length;
         const radius = Math.round((200 / 2) / Math.tan(Math.PI / totalCards)) + 50;
-        const angleStep = 360 / totalCards;
+        state.angleStep = 360 / totalCards;
 
         state.deck.forEach((card, index) => {
             const el = document.createElement('div');
             el.className = 'card';
             el.dataset.index = index;
-            // Show card BACK (blind draw) — no backgroundImage yet
-            const angle = index * angleStep;
+            const angle = index * state.angleStep;
             el.style.transform = `rotateY(${angle}deg) translateZ(${radius}px)`;
             carousel.appendChild(el);
         });
 
         state.radius = radius;
-        updateCarousel();
+        state.carouselAngle = 0;
+        state.carouselVelocity = 0;
+        updateCarouselSmooth();
+        startCarouselLoop();
         debugLog(`Carousel initialized: ${totalCards} cards, radius=${radius}`);
     } catch (err) {
         console.error("Failed to load deck:", err);
@@ -192,56 +204,110 @@ function shuffleArray(arr) {
     return arr;
 }
 
-function updateCarousel() {
-    const angleStep = 360 / state.deck.length;
-    const currentAngle = -state.currentCardIndex * angleStep;
+// Smooth continuous carousel update (called every frame)
+function updateCarouselSmooth() {
     const r = state.radius || 400;
-    carousel.style.transform = `translateZ(-${r}px) rotateY(${currentAngle}deg)`;
+    carousel.style.transform = `translateZ(-${r}px) rotateY(${state.carouselAngle}deg)`;
 
+    // Derive which card index is currently facing front
+    const total = state.deck.length;
+    const normalizedAngle = (((-state.carouselAngle) % 360) + 360) % 360;
+    state.currentCardIndex = Math.round(normalizedAngle / state.angleStep) % total;
+
+    // Highlight current card
     document.querySelectorAll('.card').forEach((el, i) => {
-        el.classList.toggle('selected', i === state.currentCardIndex);
+        el.classList.toggle('current', i === state.currentCardIndex);
     });
 }
 
-function rotateCarousel(direction) {
-    const total = state.deck.length;
-    if (direction === 'next') {
-        state.currentCardIndex = (state.currentCardIndex + 1) % total;
-    } else {
-        state.currentCardIndex = (state.currentCardIndex - 1 + total) % total;
+function startCarouselLoop() {
+    function tick() {
+        if (state.screen !== 'card') return;
+
+        // Apply friction
+        const currentFriction = state.braking ? 0.85 : state.friction;
+        state.carouselVelocity *= currentFriction;
+
+        // Stop if velocity is negligible
+        if (Math.abs(state.carouselVelocity) < 0.05) {
+            state.carouselVelocity = 0;
+            // Snap to nearest card
+            const targetAngle = -state.currentCardIndex * state.angleStep;
+            state.carouselAngle += (targetAngle - state.carouselAngle) * 0.15;
+        } else {
+            state.carouselAngle += state.carouselVelocity;
+        }
+
+        updateCarouselSmooth();
+        requestAnimationFrame(tick);
     }
-    updateCarousel();
-    debugLog(`Carousel rotated: ${direction}, now at index ${state.currentCardIndex}`);
+    requestAnimationFrame(tick);
 }
 
 function selectCurrentCard() {
+    if (state.isSelecting) return;
     const card = state.deck[state.currentCardIndex];
     if (state.selectedCards.some(c => c.id === card.id)) {
         debugLog("Card already selected, skipping");
         return;
     }
 
-    state.selectedCards.push(card);
-    document.getElementById('selected-count').innerText = state.selectedCards.length;
-    debugLog(`Card selected: ${card.name} (${state.selectedCards.length}/3)`);
+    state.isSelecting = true;
+    // Stop carousel completely
+    state.carouselVelocity = 0;
 
-    // Flip the card to reveal face
+    const cardInfo = { ...card };
+    state.selectedCards.push(cardInfo);
+    document.getElementById('selected-count').innerText = state.selectedCards.length;
+    const positionText = cardInfo.reversed ? '逆位' : '正位';
+    debugLog(`Card selected: ${cardInfo.name} (${positionText}) (${state.selectedCards.length}/3)`);
+
+    // Trigger flip animation on the carousel card
     const cardEl = document.querySelector(`.card[data-index="${state.currentCardIndex}"]`);
     if (cardEl) {
-        cardEl.classList.add('flipped');
-        cardEl.style.backgroundImage = `url('${card.image}')`;
-        cardEl.style.boxShadow = "0 0 50px #ffd700";
+        cardEl.classList.add('revealing');
+        // After half-flip (card edge), swap to face
+        setTimeout(() => {
+            cardEl.style.backgroundImage = `url('${cardInfo.image}')`;
+            cardEl.classList.remove('revealing');
+            cardEl.classList.add('revealed');
+        }, 400); // Half of 0.8s animation
     }
 
-    if (state.selectedCards.length >= 3) {
-        debugLog("All 3 cards selected! Transitioning to result...");
-        // Short delay so user can see the third card flip
-        setTimeout(() => {
-            switchScreen('result');
-            renderSpread();
-            performReading();
-        }, 1500);
-    }
+    // Add to selected strip
+    addToSelectedStrip(cardInfo, state.selectedCards.length);
+
+    // Unlock after animation
+    setTimeout(() => {
+        state.isSelecting = false;
+        if (state.selectedCards.length >= 3) {
+            debugLog("All 3 cards selected! Transitioning to result...");
+            setTimeout(() => {
+                switchScreen('result');
+                renderSpread();
+                performReading();
+            }, 1000);
+        }
+    }, 1200);
+}
+
+function addToSelectedStrip(card, count) {
+    const strip = document.getElementById('selected-strip');
+    const positions = ['过去', '现在', '未来'];
+    const positionText = card.reversed ? '逆位' : '正位';
+
+    const item = document.createElement('div');
+    item.className = 'strip-item';
+    item.innerHTML = `
+        <div class="strip-card-img ${card.reversed ? 'reversed-img' : ''}"
+             style="background-image: url('${card.image}')"></div>
+        <div class="strip-label">
+            <span class="strip-position">${positions[count - 1]}</span>
+            <span class="strip-name">${card.name}</span>
+            <span class="strip-orientation ${card.reversed ? 'strip-reversed' : 'strip-upright'}">${positionText}</span>
+        </div>
+    `;
+    strip.appendChild(item);
 }
 
 function renderSpread() {
@@ -256,9 +322,13 @@ function renderSpread() {
         const img = document.createElement('div');
         img.className = 'spread-card-img';
         img.style.backgroundImage = `url('${card.image}')`;
+        if (card.reversed) {
+            img.classList.add('reversed-img');
+        }
 
+        const positionText = card.reversed ? '逆位' : '正位';
         const label = document.createElement('p');
-        label.innerText = `${positions[index]}: ${card.name}`;
+        label.innerHTML = `${positions[index]}<br>${card.name}<br><span class="${card.reversed ? 'strip-reversed' : 'strip-upright'}">${positionText}</span>`;
 
         wrapper.appendChild(img);
         wrapper.appendChild(label);
@@ -323,21 +393,32 @@ function handleGesture(gesture, landmarks) {
 
     // Only process gestures on card screen
     if (state.screen !== 'card') return;
+    if (state.isSelecting) return; // Lock during reveal
 
-    // 1. Static gesture for selection
-    if (score > 0.6) {
+    // 1. Open_Palm = brake
+    if (score > 0.6 && name === 'Open_Palm') {
+        state.braking = true;
+        feedback.innerText = `✋ 停牌中...`;
+    } else {
+        state.braking = false;
+    }
+
+    // 2. Static gesture for selection
+    if (score > 0.6 && (name === 'Thumb_Up' || name === 'Closed_Fist')) {
         feedback.innerText = `手势: ${name} (${(score*100).toFixed(0)}%)`;
-
-        if (name === 'Thumb_Up' || name === 'Closed_Fist') {
-            if (now - state.lastGestureTime > 1500) {
+        if (now - state.lastGestureTime > 1500) {
+            // Only select when carousel is nearly stopped
+            if (Math.abs(state.carouselVelocity) < 1) {
                 debugLog(`SELECT gesture: ${name} score=${score.toFixed(3)}`);
                 selectCurrentCard();
                 state.lastGestureTime = now;
+            } else {
+                feedback.innerText = `请等待牌停稳后再选择...`;
             }
         }
     }
 
-    // 2. Hand movement for rotation (track wrist X position)
+    // 3. Hand movement -> add velocity impulse
     if (landmarks && landmarks.length > 0) {
         const wrist = landmarks[0][0];
         const currentX = wrist.x;
@@ -345,14 +426,13 @@ function handleGesture(gesture, landmarks) {
 
         if (lastHandX !== null) {
             const diff = currentX - lastHandX;
-            if (Math.abs(diff) > 0.04 && now - state.lastGestureTime > 400) {
-                // Camera is mirrored: raw x decreasing = user moving hand right visually
-                if (diff > 0) {
-                    rotateCarousel('next');
-                } else {
-                    rotateCarousel('prev');
-                }
-                state.lastGestureTime = now;
+            // Only add impulse if movement is significant
+            if (Math.abs(diff) > 0.015) {
+                // Camera is mirrored: raw x increasing = user hand moving left visually
+                const impulse = diff * 80; // Scale to degrees
+                state.carouselVelocity += impulse;
+                // Clamp max velocity
+                state.carouselVelocity = Math.max(-15, Math.min(15, state.carouselVelocity));
             }
         }
         lastHandX = currentX;
@@ -433,18 +513,20 @@ async function performReading() {
     }
     
     // Construct Prompt
-    const cardsText = state.selectedCards.map((c, i) => 
-        `第${i+1}张 (${['过去', '现在', '未来'][i]}): ${c.name}`
-    ).join(', ');
+    const cardsText = state.selectedCards.map((c, i) => {
+        const pos = c.reversed ? '逆位' : '正位';
+        return `第${i+1}张 (${['过去', '现在', '未来'][i]}): ${c.name} (${pos})`;
+    }).join(', ');
     
     const prompt = `
     你是一位专业的塔罗牌占卜师。用户想咨询的方向是：${state.topic}。
     抽到的牌阵（时间流）如下：
     ${cardsText}
     
+    请注意区分正位和逆位的含义差异。
     请根据牌意和位置，结合用户的问题方向，给出一个神秘、准确且富有启发的解读。
     请分三段解读：
-    1. 牌面分析
+    1. 牌面分析（逐张分析每张牌的正位/逆位含义）
     2. 综合启示
     3. 行动建议
     `;

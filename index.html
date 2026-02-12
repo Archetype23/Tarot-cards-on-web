@@ -52,9 +52,11 @@
         <!-- Card Selection Screen -->
         <section id="card-screen" class="screen hidden">
             <div class="instruction-overlay">
-                <p>👋 挥手切换卡牌 | 👍 竖起大拇指选择</p>
+                <p>👋 挥手切换卡牌 | ✋ 张开手掌停牌 | 👍 竖起大拇指选择</p>
                 <p>已选: <span id="selected-count">0</span>/3</p>
             </div>
+            <!-- Selected cards preview strip -->
+            <div id="selected-strip" class="selected-strip"></div>
             <div class="carousel-container">
                 <div id="carousel" class="carousel">
                     <!-- Cards will be injected here via JS -->
