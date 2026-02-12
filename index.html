@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 塔罗占卜 (AI Tarot Reader)</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+    <!-- MediaPipe -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.js" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Intro Screen -->
+        <section id="intro-screen" class="screen active">
+            <h1>🔮 AI 塔罗占卜 🔮</h1>
+            <p>通过手势控制，抽取你的命运之牌</p>
+            <div class="camera-check">
+                <p>请确保已开启前置摄像头</p>
+                <video id="webcam" autoplay playsinline></video>
+            </div>
+            <button id="start-btn" class="btn">开始占卜</button>
+        </section>
+
+        <!-- Topic Selection Screen -->
+        <section id="topic-screen" class="screen hidden">
+            <h2>你想询问什么方向？</h2>
+            <div class="topic-grid">
+                <button class="topic-btn" data-topic="学业">🎓 学业</button>
+                <button class="topic-btn" data-topic="爱情">❤️ 爱情</button>
+                <button class="topic-btn" data-topic="事业">💼 事业</button>
+                <button class="topic-btn" data-topic="健康">🌿 健康</button>
+                <!-- Specifically excluding "Wealth" as requested -->
+            </div>
+        </section>
+
+        <!-- Card Selection Screen -->
+        <section id="card-screen" class="screen hidden">
+            <div class="instruction-overlay">
+                <p>👋 挥手切换卡牌 | 👍 竖起大拇指选择</p>
+                <p>已选: <span id="selected-count">0</span>/3</p>
+            </div>
+            <div class="carousel-container">
+                <div id="carousel" class="carousel">
+                    <!-- Cards will be injected here via JS -->
+                </div>
+            </div>
+            <div id="gesture-feedback" class="feedback">等待手势...</div>
+        </section>
+
+        <!-- Result Screen -->
+        <section id="result-screen" class="screen hidden">
+            <h2>占卜结果</h2>
+            <div id="spread-display" class="spread"></div>
+            <div id="reading-content" class="reading">
+                <p class="loading-text">正在连接宇宙能量...</p>
+            </div>
+            <button id="restart-btn" class="btn">再次占卜</button>
+        </section>
+    </div>
+
+    <script type="module" src="js/script.js"></script>
+</body>
+</html>

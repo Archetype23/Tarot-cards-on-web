@@ -1,0 +1,132 @@
+:root {
+    --primary-color: #4a0e4e;
+    --accent-color: #d4af37; /* Gold */
+    --text-color: #f0f0f0;
+    --bg-color: #1a0b2e;
+}
+
+body {
+    margin: 0;
+    font-family: 'Cinzel', serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    overflow: hidden; /* Prevent scrolling during gestures */
+}
+
+#app {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+.screen {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+}
+
+.screen.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.hidden {
+    display: none; /* Fully hide to save resources */
+}
+
+h1, h2 {
+    color: var(--accent-color);
+    text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+}
+
+.btn, .topic-btn {
+    padding: 15px 30px;
+    font-size: 1.2rem;
+    background: transparent;
+    border: 2px solid var(--accent-color);
+    color: var(--accent-color);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin: 10px;
+    border-radius: 5px;
+    font-family: 'Cinzel', serif;
+}
+
+.btn:hover, .topic-btn:hover {
+    background: var(--accent-color);
+    color: var(--bg-color);
+    box-shadow: 0 0 15px var(--accent-color);
+}
+
+/* Webcam Preview */
+.camera-check {
+    margin: 20px;
+    border: 2px solid var(--accent-color);
+    padding: 5px;
+    border-radius: 10px;
+}
+
+#webcam {
+    width: 320px;
+    height: 240px;
+    transform: scaleX(-1); /* Mirror effect */
+    background: #000;
+    border-radius: 5px;
+}
+
+/* Carousel */
+.carousel-container {
+    perspective: 1000px;
+    width: 100%;
+    height: 60vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.carousel {
+    transform-style: preserve-3d;
+    transition: transform 0.5s ease;
+    width: 200px; /* Card width */
+    height: 350px; /* Card height */
+    position: relative;
+}
+
+.card {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    border-radius: 10px;
+    border: 2px solid var(--accent-color);
+    backface-visibility: hidden; /* Only show front */
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    /* For simplicity in 2D fallback, we might adjust this */
+}
+
+.card.selected {
+    border-color: #00ff00;
+    box-shadow: 0 0 30px #00ff00;
+}
+
+.feedback {
+    position: absolute;
+    bottom: 20px;
+    font-size: 1.5rem;
+    color: var(--accent-color);
+    background: rgba(0,0,0,0.7);
+    padding: 10px 20px;
+    border-radius: 20px;
+}
