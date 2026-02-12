@@ -526,7 +526,7 @@ async function predictWebcam() {
 
 async function performReading() {
     const readingContent = document.getElementById('reading-content');
-    readingContent.innerHTML = '<p class="loading-text">正在连接宇宙能量...</p>';
+    readingContent.innerHTML = '<p class="loading-text visible">正在连接宇宙能量...</p>';
     
     // Load API Key from config file
     let apiKey = null;
@@ -542,9 +542,9 @@ async function performReading() {
     }
 
     if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
-        readingContent.innerHTML = `<p>⚠️ 未配置 DeepSeek API Key</p>
-        <p>请编辑 <code>config.conf</code> 文件，填入你的 API Key:</p>
-        <p><code>DEEPSEEK_API_KEY=your_key_here</code></p>`;
+        readingContent.innerHTML = `<p class="visible">⚠️ 未配置 DeepSeek API Key</p>
+        <p class="visible">请编辑 <code>config.conf</code> 文件，填入你的 API Key:</p>
+        <p class="visible"><code>DEEPSEEK_API_KEY=your_key_here</code></p>`;
         return;
     }
     
@@ -589,12 +589,25 @@ async function performReading() {
         const data = await response.json();
         const content = data.choices[0].message.content;
         
-        // Typewriter effect or simple HTML render
-        readingContent.innerHTML = content.replace(/\n/g, '<br>');
+        // Split content into paragraphs and display with fade-in effect
+        const paragraphs = content.split('\n').filter(p => p.trim().length > 0);
+        readingContent.innerHTML = '';
+        
+        // Add each paragraph with fade-in effect
+        for (let i = 0; i < paragraphs.length; i++) {
+            const p = document.createElement('p');
+            p.textContent = paragraphs[i];
+            readingContent.appendChild(p);
+            
+            // Trigger fade-in with delay
+            setTimeout(() => {
+                p.classList.add('visible');
+            }, i * 800); // 800ms delay between each paragraph
+        }
         
     } catch (err) {
         console.error("Reading failed:", err);
-        readingContent.innerHTML = `<p>宇宙信号连接中断... 请稍后再试。<br>错误信息: ${err.message}</p>`;
+        readingContent.innerHTML = `<p class="visible">宇宙信号连接中断... 请稍后再试。<br>错误信息: ${err.message}</p>`;
     }
 }
 

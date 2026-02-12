@@ -1,16 +1,136 @@
 :root {
     --primary-color: #4a0e4e;
-    --accent-color: #d4af37; /* Gold */
+    --accent-color: #00ffcc; /* Cyan-green */
     --text-color: #f0f0f0;
-    --bg-color: #1a0b2e;
+    --bg-color: #0a0a1a;
 }
 
 body {
     margin: 0;
     font-family: 'Cinzel', serif;
-    background-color: var(--bg-color);
+    background: #0a0a1a;
     color: var(--text-color);
     overflow: hidden; /* Prevent scrolling during gestures */
+    position: relative;
+}
+
+/* Starfield with multiple layers */
+#starfield {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: 
+        radial-gradient(ellipse at top, #1a1a3e 0%, #0a0a1a 50%),
+        linear-gradient(135deg, rgba(74, 14, 78, 0.1) 0%, transparent 50%);
+    z-index: 0;
+}
+
+/* Create multiple star layers with pseudo-elements */
+#starfield::before,
+#starfield::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* Layer 1: Small twinkling stars scattered everywhere */
+#starfield::before {
+    background-image: 
+        radial-gradient(2px 2px at 10% 15%, white, transparent),
+        radial-gradient(1px 1px at 25% 25%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(2px 2px at 35% 10%, white, transparent),
+        radial-gradient(1px 1px at 50% 5%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(2px 2px at 60% 18%, white, transparent),
+        radial-gradient(1px 1px at 75% 8%, rgba(255, 255, 255, 0.9), transparent),
+        radial-gradient(2px 2px at 85% 20%, white, transparent),
+        radial-gradient(1px 1px at 15% 35%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 30% 42%, white, transparent),
+        radial-gradient(1px 1px at 45% 38%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(2px 2px at 55% 45%, white, transparent),
+        radial-gradient(1px 1px at 70% 40%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(2px 2px at 80% 35%, white, transparent),
+        radial-gradient(1px 1px at 90% 48%, rgba(255, 255, 255, 0.9), transparent),
+        radial-gradient(2px 2px at 12% 60%, white, transparent),
+        radial-gradient(1px 1px at 28% 65%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 40% 70%, white, transparent),
+        radial-gradient(1px 1px at 52% 58%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(2px 2px at 65% 68%, white, transparent),
+        radial-gradient(1px 1px at 78% 72%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(2px 2px at 88% 65%, white, transparent),
+        radial-gradient(1px 1px at 18% 85%, rgba(255, 255, 255, 0.9), transparent),
+        radial-gradient(2px 2px at 32% 90%, white, transparent),
+        radial-gradient(1px 1px at 48% 82%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 58% 92%, white, transparent),
+        radial-gradient(1px 1px at 72% 88%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(2px 2px at 82% 95%, white, transparent),
+        radial-gradient(1px 1px at 95% 85%, rgba(255, 255, 255, 0.6), transparent);
+    background-size: 250% 250%;
+    background-position: 0% 0%;
+    animation: twinkleSlow 15s ease-in-out infinite;
+}
+
+/* Layer 2: Cyan-tinted bright stars with glow */
+#starfield::after {
+    background-image:
+        radial-gradient(circle at 8% 12%, rgba(0, 255, 204, 0.6) 0%, transparent 3px),
+        radial-gradient(circle at 22% 28%, rgba(100, 200, 255, 0.5) 0%, transparent 2px),
+        radial-gradient(circle at 38% 8%, rgba(255, 255, 255, 0.8) 0%, transparent 4px),
+        radial-gradient(circle at 52% 18%, rgba(0, 255, 204, 0.7) 0%, transparent 3px),
+        radial-gradient(circle at 68% 15%, rgba(200, 150, 255, 0.5) 0%, transparent 2px),
+        radial-gradient(circle at 78% 25%, rgba(255, 255, 255, 0.6) 0%, transparent 3px),
+        radial-gradient(circle at 88% 12%, rgba(0, 255, 204, 0.8) 0%, transparent 4px),
+        radial-gradient(circle at 15% 42%, rgba(100, 200, 255, 0.6) 0%, transparent 3px),
+        radial-gradient(circle at 28% 52%, rgba(0, 255, 204, 0.5) 0%, transparent 2px),
+        radial-gradient(circle at 42% 48%, rgba(255, 255, 255, 0.7) 0%, transparent 3px),
+        radial-gradient(circle at 58% 55%, rgba(200, 150, 255, 0.6) 0%, transparent 4px),
+        radial-gradient(circle at 72% 45%, rgba(0, 255, 204, 0.8) 0%, transparent 3px),
+        radial-gradient(circle at 85% 52%, rgba(100, 200, 255, 0.5) 0%, transparent 2px),
+        radial-gradient(circle at 92% 48%, rgba(255, 255, 255, 0.6) 0%, transparent 3px),
+        radial-gradient(circle at 12% 72%, rgba(0, 255, 204, 0.7) 0%, transparent 4px),
+        radial-gradient(circle at 25% 82%, rgba(200, 150, 255, 0.5) 0%, transparent 2px),
+        radial-gradient(circle at 38% 75%, rgba(255, 255, 255, 0.8) 0%, transparent 3px),
+        radial-gradient(circle at 55% 85%, rgba(0, 255, 204, 0.6) 0%, transparent 4px),
+        radial-gradient(circle at 68% 78%, rgba(100, 200, 255, 0.7) 0%, transparent 3px),
+        radial-gradient(circle at 82% 88%, rgba(255, 255, 255, 0.5) 0%, transparent 2px),
+        radial-gradient(circle at 95% 82%, rgba(0, 255, 204, 0.8) 0%, transparent 3px);
+    background-size: 350% 350%;
+    background-position: 50% 50%;
+    animation: twinkleFast 10s ease-in-out infinite reverse, drift 30s linear infinite;
+}
+
+@keyframes twinkleSlow {
+    0%, 100% {
+        opacity: 0.4;
+        transform: scale(1) rotate(0deg);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.1) rotate(180deg);
+    }
+}
+
+@keyframes twinkleFast {
+    0%, 100% {
+        opacity: 0.6;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+@keyframes drift {
+    from {
+        background-position: 0% 0%;
+    }
+    to {
+        background-position: 100% 100%;
+    }
 }
 
 #app {
@@ -20,6 +140,7 @@ body {
     justify-content: center;
     align-items: center;
     position: relative;
+    z-index: 1;
 }
 
 .screen {
@@ -33,6 +154,7 @@ body {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.5s ease;
+    z-index: 1;
 }
 
 .screen.active {
@@ -46,7 +168,28 @@ body {
 
 h1, h2 {
     color: var(--accent-color);
-    text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+    text-shadow: 
+        0 0 10px rgba(0, 255, 204, 0.8),
+        0 0 20px rgba(0, 255, 204, 0.6),
+        0 0 30px rgba(0, 255, 204, 0.4),
+        0 0 40px rgba(0, 255, 204, 0.2);
+    animation: glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+    from {
+        text-shadow: 
+            0 0 10px rgba(0, 255, 204, 0.8),
+            0 0 20px rgba(0, 255, 204, 0.6),
+            0 0 30px rgba(0, 255, 204, 0.4);
+    }
+    to {
+        text-shadow: 
+            0 0 15px rgba(0, 255, 204, 1),
+            0 0 30px rgba(0, 255, 204, 0.8),
+            0 0 45px rgba(0, 255, 204, 0.6),
+            0 0 60px rgba(0, 255, 204, 0.4);
+    }
 }
 
 .btn, .topic-btn {
@@ -156,18 +299,29 @@ h1, h2 {
     background-position: center;
     border-radius: 8px;
     border: 2px solid var(--accent-color);
-    box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+    box-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
 }
 
 .reading {
-    max-width: 800px;
-    background: rgba(0,0,0,0.6);
-    padding: 20px;
+    max-width: 900px;
+    background: transparent;
+    padding: 40px 80px;
     border-radius: 10px;
-    border: 1px solid var(--accent-color);
-    line-height: 1.6;
+    border: none;
+    line-height: 2;
     max-height: 40vh;
     overflow-y: auto;
+    font-size: 1.1rem;
+}
+
+.reading p {
+    margin: 1em 0;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.reading p.visible {
+    opacity: 1;
 }
 
 @keyframes fadeIn {
@@ -291,7 +445,7 @@ h1, h2 {
     background-position: center;
     border-radius: 5px;
     border: 1px solid var(--accent-color);
-    box-shadow: 0 0 10px rgba(212,175,55,0.5);
+    box-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
 }
 
 /* Reversed image in strip and spread */
