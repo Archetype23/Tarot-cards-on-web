@@ -2,7 +2,7 @@ import {
     GestureRecognizer,
     FilesetResolver,
     DrawingUtils
-} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.js";
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/vision_bundle.js";
 
 // --- State Management ---
 const state = {
@@ -39,19 +39,26 @@ async function init() {
         alert("请允许访问摄像头以使用手势控制功能。");
     }
 
-    // Initialize MediaPipe Gesture Recognizer
-    const vision = await FilesetResolver.forVisionTasks(
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
-    );
-    
-    state.gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
-        baseOptions: {
-            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
-            delegate: "GPU"
-        },
-        runningMode: "VIDEO",
-        numHands: 1 // Only need one hand for control
-    });
+        // Initialize MediaPipe Gesture Recognizer
+    try {
+        const vision = await FilesetResolver.forVisionTasks(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
+        );
+        
+        state.gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
+            baseOptions: {
+                modelAssetPath: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
+                delegate: "GPU"
+            },
+            runningMode: "VIDEO",
+            numHands: 1 // Only need one hand for control
+        });
+        
+        console.log("Gesture Recognizer initialized!");
+    } catch (err) {
+        console.error("MediaPipe initialization failed:", err);
+        alert("手势识别组件加载失败，请检查网络连接或稍后重试。");
+    }
 
     // Start detection loop
     video.addEventListener('loadeddata', predictWebcam);
@@ -59,17 +66,20 @@ async function init() {
 
 // --- Navigation ---
 function switchScreen(screenName) {
+    console.log(`Switching to screen: ${screenName}`);
     // Hide all
     Object.values(screens).forEach(el => {
         el.classList.remove('active');
-        setTimeout(() => el.classList.add('hidden'), 500); // Delay for transition
+        el.classList.add('hidden'); // Remove timeout to prevent flashing/race conditions
     });
     
     // Show target
     const target = screens[screenName];
     target.classList.remove('hidden');
     // Small delay to allow display:block to apply before opacity transition
-    setTimeout(() => target.classList.add('active'), 50);
+    requestAnimationFrame(() => {
+        target.classList.add('active');
+    });
     
     state.screen = screenName;
 }
@@ -81,10 +91,15 @@ document.getElementById('start-btn').addEventListener('click', () => {
 
 document.querySelectorAll('.topic-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
-        state.topic = e.target.dataset.topic;
+        // Use currentTarget to ensure we get the button element, not a child
+        const topic = e.currentTarget.dataset.topic;
+        if (!topic) return;
+        
+        state.topic = topic;
         console.log("Topic selected:", state.topic);
+        
         switchScreen('card');
-        // Initialize carousel here (mock)
+        // Initialize carousel here
         initCarousel();
     });
 });
@@ -217,7 +232,7 @@ async function performReading() {
 
     // Call DeepSeek API
     try {
-        const API_KEY = 'YOUR_DEEPSEEK_API_KEY'; // User needs to provide this
+        const API_KEY = 'sk-8eafc256d0044f44b5f0e5bd70af65cf'; // User needs to provide this
         const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
             method: 'POST',
             headers: {
