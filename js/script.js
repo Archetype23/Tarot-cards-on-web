@@ -158,18 +158,19 @@ async function initCarousel() {
     try {
         const response = await fetch('assets/tarot-data.json');
         const cards = await response.json();
-        state.deck = cards;
+        // Shuffle the deck so card positions are random (blind draw)
+        state.deck = shuffleArray([...cards]);
 
         carousel.innerHTML = '';
-        const totalCards = cards.length;
+        const totalCards = state.deck.length;
         const radius = Math.round((200 / 2) / Math.tan(Math.PI / totalCards)) + 50;
         const angleStep = 360 / totalCards;
 
-        cards.forEach((card, index) => {
+        state.deck.forEach((card, index) => {
             const el = document.createElement('div');
             el.className = 'card';
-            el.style.backgroundImage = `url('${card.image}')`;
             el.dataset.index = index;
+            // Show card BACK (blind draw) — no backgroundImage yet
             const angle = index * angleStep;
             el.style.transform = `rotateY(${angle}deg) translateZ(${radius}px)`;
             carousel.appendChild(el);
@@ -181,6 +182,14 @@ async function initCarousel() {
     } catch (err) {
         console.error("Failed to load deck:", err);
     }
+}
+
+function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
 }
 
 function updateCarousel() {
@@ -216,15 +225,45 @@ function selectCurrentCard() {
     document.getElementById('selected-count').innerText = state.selectedCards.length;
     debugLog(`Card selected: ${card.name} (${state.selectedCards.length}/3)`);
 
+    // Flip the card to reveal face
     const cardEl = document.querySelector(`.card[data-index="${state.currentCardIndex}"]`);
-    if (cardEl) cardEl.style.boxShadow = "0 0 50px #ffd700";
+    if (cardEl) {
+        cardEl.classList.add('flipped');
+        cardEl.style.backgroundImage = `url('${card.image}')`;
+        cardEl.style.boxShadow = "0 0 50px #ffd700";
+    }
 
     if (state.selectedCards.length >= 3) {
         debugLog("All 3 cards selected! Transitioning to result...");
-        switchScreen('result');
-        renderSpread();
-        performReading();
+        // Short delay so user can see the third card flip
+        setTimeout(() => {
+            switchScreen('result');
+            renderSpread();
+            performReading();
+        }, 1500);
     }
+}
+
+function renderSpread() {
+    const spreadContainer = document.getElementById('spread-display');
+    spreadContainer.innerHTML = '';
+    const positions = ['过去', '现在', '未来'];
+
+    state.selectedCards.forEach((card, index) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'spread-card-wrapper';
+
+        const img = document.createElement('div');
+        img.className = 'spread-card-img';
+        img.style.backgroundImage = `url('${card.image}')`;
+
+        const label = document.createElement('p');
+        label.innerText = `${positions[index]}: ${card.name}`;
+
+        wrapper.appendChild(img);
+        wrapper.appendChild(label);
+        spreadContainer.appendChild(wrapper);
+    });
 }
 
 // --- Gesture Detection ---
@@ -307,7 +346,8 @@ function handleGesture(gesture, landmarks) {
         if (lastHandX !== null) {
             const diff = currentX - lastHandX;
             if (Math.abs(diff) > 0.04 && now - state.lastGestureTime > 400) {
-                if (diff < 0) {
+                // Camera is mirrored: raw x decreasing = user moving hand right visually
+                if (diff > 0) {
                     rotateCarousel('next');
                 } else {
                     rotateCarousel('prev');

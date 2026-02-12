@@ -201,9 +201,38 @@ h1, h2 {
     background-position: center;
     border-radius: 10px;
     border: 2px solid var(--accent-color);
-    backface-visibility: hidden; /* Only show front */
+    backface-visibility: hidden;
     box-shadow: 0 0 20px rgba(0,0,0,0.5);
-    /* For simplicity in 2D fallback, we might adjust this */
+
+    /* Card back design */
+    background-color: #1a0044;
+    background-image:
+        radial-gradient(circle at 50% 50%, rgba(212,175,55,0.15) 0%, transparent 70%),
+        repeating-linear-gradient(45deg, rgba(212,175,55,0.08) 0px, rgba(212,175,55,0.08) 1px, transparent 1px, transparent 10px),
+        repeating-linear-gradient(-45deg, rgba(212,175,55,0.08) 0px, rgba(212,175,55,0.08) 1px, transparent 1px, transparent 10px);
+    transition: box-shadow 0.3s ease, transform 0.6s ease;
+}
+
+/* Show a ✦ symbol on card back */
+.card::after {
+    content: '✦';
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 3rem;
+    color: var(--accent-color);
+    opacity: 0.5;
+}
+
+/* When card is flipped (selected), show the face image */
+.card.flipped::after {
+    display: none;
+}
+
+.card.flipped {
+    background-color: transparent;
 }
 
 .card.selected {
