@@ -65,10 +65,81 @@ const dbg = {
     screen: document.getElementById('dbg-screen'),
 };
 let frameCount = 0;
+let debugMode = false;
 
 function debugLog(msg) {
-    console.log(`[DEBUG ${new Date().toLocaleTimeString()}] ${msg}`);
+    if (debugMode) {
+        console.log(`[DEBUG ${new Date().toLocaleTimeString()}] ${msg}`);
+    }
 }
+
+// --- Debug Toggle ---
+document.getElementById('debug-toggle').addEventListener('click', () => {
+    debugMode = !debugMode;
+    document.body.classList.toggle('debug-mode', debugMode);
+});
+
+// --- Dynamic Starfield Canvas ---
+function initStarfield() {
+    const canvas = document.createElement('canvas');
+    canvas.id = 'star-canvas';
+    canvas.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;';
+    document.getElementById('starfield').appendChild(canvas);
+    
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+    
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        generateStars();
+    }
+    
+    function generateStars() {
+        stars = [];
+        const count = Math.floor((canvas.width * canvas.height) / 2000); // ~1 star per 2000px²
+        for (let i = 0; i < count; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 1.5 + 0.3,
+                baseAlpha: Math.random() * 0.6 + 0.2,
+                speed: Math.random() * 0.02 + 0.005, // Twinkle speed
+                phase: Math.random() * Math.PI * 2,
+                // Occasional cyan/purple tinted star
+                color: Math.random() < 0.15 
+                    ? (Math.random() < 0.5 ? '0,255,204' : '180,140,255')
+                    : '255,255,255'
+            });
+        }
+    }
+    
+    function drawStars(time) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of stars) {
+            const alpha = s.baseAlpha + Math.sin(time * s.speed + s.phase) * 0.3;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${s.color},${Math.max(0, Math.min(1, alpha))})`;
+            ctx.fill();
+            
+            // Glow for larger/brighter stars
+            if (s.r > 1.2) {
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r * 3, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${s.color},${alpha * 0.15})`;
+                ctx.fill();
+            }
+        }
+        requestAnimationFrame(drawStars);
+    }
+    
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(drawStars);
+}
+
+initStarfield();
 
 // --- Initialization ---
 async function init() {

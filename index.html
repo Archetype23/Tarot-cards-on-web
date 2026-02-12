@@ -12,6 +12,9 @@
     <!-- Starfield background -->
     <div id="starfield"></div>
     
+    <!-- Debug toggle button - always visible on all screens -->
+    <button id="debug-toggle" title="调试模式">🔧</button>
+
     <div id="app">
         <!-- Shared webcam (outside any screen so it's never hidden by screen transitions) -->
         <video id="webcam" autoplay playsinline></video>
@@ -35,7 +38,7 @@
             <h1>🔮 AI 塔罗占卜 🔮</h1>
             <p>通过手势控制，抽取你的命运之牌</p>
             <div class="camera-check">
-                <p>请确保已开启前置摄像头（查看右下角画面）</p>
+                <p>请确保已开启前置摄像头</p>
             </div>
             <button id="start-btn" class="btn">开始占卜</button>
         </section>
