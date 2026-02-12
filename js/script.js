@@ -4,6 +4,22 @@ import {
     DrawingUtils
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.js";
 
+// --- Configuration ---
+const GESTURE_CONFIG = {
+    // Confidence thresholds (0.0 - 1.0)
+    BRAKE_CONFIDENCE: 0.80,      // Open_Palm to brake
+    SELECT_CONFIDENCE: 0.78,     // Thumb_Up/Closed_Fist to select
+    MOVEMENT_MIN_CONFIDENCE: 0.5, // Minimum confidence to track hand movement
+    
+    // Movement sensitivity
+    MOVEMENT_THRESHOLD: 0.025,    // Minimum hand displacement to trigger rotation (increased from 0.015)
+    MOVEMENT_COOLDOWN: 100,       // Milliseconds between movement impulses
+    
+    // Selection
+    SELECT_COOLDOWN: 1500,        // Milliseconds between selections
+    VELOCITY_THRESHOLD: 1,        // Max velocity to allow selection (cards must be stable)
+};
+
 // --- State Management ---
 const state = {
     screen: 'intro', // intro, topic, card, result
@@ -339,6 +355,7 @@ function renderSpread() {
 // --- Gesture Detection ---
 let lastVideoTime = -1;
 let lastHandX = null;
+let lastMovementTime = 0; // Track last movement impulse time
 
 function drawLandmarks(landmarks) {
     debugCtx.clearRect(0, 0, debugCanvas.width, debugCanvas.height);
@@ -395,44 +412,46 @@ function handleGesture(gesture, landmarks) {
     if (state.screen !== 'card') return;
     if (state.isSelecting) return; // Lock during reveal
 
-    // 1. Open_Palm = brake
-    if (score > 0.6 && name === 'Open_Palm') {
+    // 1. Open_Palm = brake (HIGH confidence required)
+    if (score >= GESTURE_CONFIG.BRAKE_CONFIDENCE && name === 'Open_Palm') {
         state.braking = true;
-        feedback.innerText = `✋ 停牌中...`;
+        feedback.innerText = `✋ 停牌中... (${(score*100).toFixed(0)}%)`;
     } else {
         state.braking = false;
     }
 
-    // 2. Static gesture for selection
-    if (score > 0.6 && (name === 'Thumb_Up' || name === 'Closed_Fist')) {
+    // 2. Static gesture for selection (HIGH confidence required)
+    if (score >= GESTURE_CONFIG.SELECT_CONFIDENCE && (name === 'Thumb_Up' || name === 'Closed_Fist')) {
         feedback.innerText = `手势: ${name} (${(score*100).toFixed(0)}%)`;
-        if (now - state.lastGestureTime > 1500) {
+        if (now - state.lastGestureTime > GESTURE_CONFIG.SELECT_COOLDOWN) {
             // Only select when carousel is nearly stopped
-            if (Math.abs(state.carouselVelocity) < 1) {
+            if (Math.abs(state.carouselVelocity) < GESTURE_CONFIG.VELOCITY_THRESHOLD) {
                 debugLog(`SELECT gesture: ${name} score=${score.toFixed(3)}`);
                 selectCurrentCard();
                 state.lastGestureTime = now;
             } else {
-                feedback.innerText = `请等待牌停稳后再选择...`;
+                feedback.innerText = `请等待牌停稳后再选择... (vel=${state.carouselVelocity.toFixed(1)})`;
             }
         }
     }
 
     // 3. Hand movement -> add velocity impulse
-    if (landmarks && landmarks.length > 0) {
+    // Require minimum confidence to avoid noise
+    if (landmarks && landmarks.length > 0 && (score >= GESTURE_CONFIG.MOVEMENT_MIN_CONFIDENCE || name === 'None')) {
         const wrist = landmarks[0][0];
         const currentX = wrist.x;
         dbg.wristX.innerText = currentX.toFixed(3);
 
-        if (lastHandX !== null) {
+        if (lastHandX !== null && now - lastMovementTime > GESTURE_CONFIG.MOVEMENT_COOLDOWN) {
             const diff = currentX - lastHandX;
             // Only add impulse if movement is significant
-            if (Math.abs(diff) > 0.015) {
+            if (Math.abs(diff) > GESTURE_CONFIG.MOVEMENT_THRESHOLD) {
                 // Camera is mirrored: raw x increasing = user hand moving left visually
                 const impulse = diff * 80; // Scale to degrees
                 state.carouselVelocity += impulse;
                 // Clamp max velocity
                 state.carouselVelocity = Math.max(-15, Math.min(15, state.carouselVelocity));
+                lastMovementTime = now;
             }
         }
         lastHandX = currentX;
