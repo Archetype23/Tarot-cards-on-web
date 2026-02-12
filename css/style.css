@@ -316,12 +316,7 @@ h1, h2 {
 
 .reading p {
     margin: 1em 0;
-    opacity: 0;
-    transition: opacity 0.5s ease;
-}
-
-.reading p.visible {
-    opacity: 1;
+    opacity: 1; /* Always visible for streaming */
 }
 
 @keyframes fadeIn {

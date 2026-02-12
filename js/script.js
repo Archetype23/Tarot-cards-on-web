@@ -430,8 +430,8 @@ function handleGesture(gesture, landmarks) {
         state.braking = false;
     }
 
-    // 2. Static gesture for selection (HIGH confidence required)
-    if (score >= GESTURE_CONFIG.SELECT_CONFIDENCE && (name === 'Thumb_Up' || name === 'Closed_Fist')) {
+    // 2. Static gesture for selection (only Closed_Fist)
+    if (score >= GESTURE_CONFIG.SELECT_CONFIDENCE && name === 'Closed_Fist') {
         // Check if still in cooldown period
         const cooldownRemaining = GESTURE_CONFIG.POST_SELECT_COOLDOWN - (now - state.lastGestureTime);
         if (cooldownRemaining > 0) {
@@ -526,7 +526,7 @@ async function predictWebcam() {
 
 async function performReading() {
     const readingContent = document.getElementById('reading-content');
-    readingContent.innerHTML = '<p class="loading-text visible">正在连接宇宙能量...</p>';
+    readingContent.innerHTML = ''; // Start with empty content
     
     // Load API Key from config file
     let apiKey = null;
@@ -567,7 +567,7 @@ async function performReading() {
     3. 行动建议
     `;
 
-    // Call DeepSeek API
+    // Call DeepSeek API with streaming
     try {
         const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
             method: 'POST',
@@ -580,29 +580,68 @@ async function performReading() {
                 messages: [
                     {"role": "system", "content": "你是一位神秘而智慧的塔罗占卜师。"},
                     {"role": "user", "content": prompt}
-                ]
+                ],
+                stream: true // Enable streaming
             })
         });
 
         if (!response.ok) throw new Error('API request failed');
         
-        const data = await response.json();
-        const content = data.choices[0].message.content;
+        // Read streaming response
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let currentP = document.createElement('p');
+        currentP.classList.add('visible');
+        readingContent.appendChild(currentP);
         
-        // Split content into paragraphs and display with fade-in effect
-        const paragraphs = content.split('\n').filter(p => p.trim().length > 0);
-        readingContent.innerHTML = '';
-        
-        // Add each paragraph with fade-in effect
-        for (let i = 0; i < paragraphs.length; i++) {
-            const p = document.createElement('p');
-            p.textContent = paragraphs[i];
-            readingContent.appendChild(p);
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
             
-            // Trigger fade-in with delay
-            setTimeout(() => {
-                p.classList.add('visible');
-            }, i * 800); // 800ms delay between each paragraph
+            // Decode chunk
+            buffer += decoder.decode(value, { stream: true });
+            
+            // Split by newlines and process SSE messages
+            const lines = buffer.split('\n');
+            buffer = lines.pop(); // Keep incomplete line in buffer
+            
+            for (const line of lines) {
+                if (line.startsWith('data: ')) {
+                    const data = line.slice(6);
+                    if (data === '[DONE]') continue;
+                    
+                    try {
+                        const json = JSON.parse(data);
+                        const content = json.choices[0]?.delta?.content;
+                        
+                        if (content) {
+                            // Check if content contains newline - create new paragraph
+                            if (content.includes('\n')) {
+                                const parts = content.split('\n');
+                                currentP.textContent += parts[0];
+                                
+                                // Create new paragraphs for remaining parts
+                                for (let i = 1; i < parts.length; i++) {
+                                    if (parts[i].trim().length > 0) {
+                                        currentP = document.createElement('p');
+                                        currentP.classList.add('visible');
+                                        currentP.textContent = parts[i];
+                                        readingContent.appendChild(currentP);
+                                    }
+                                }
+                            } else {
+                                currentP.textContent += content;
+                            }
+                            
+                            // Auto-scroll to bottom
+                            readingContent.scrollTop = readingContent.scrollHeight;
+                        }
+                    } catch (e) {
+                        console.warn('Failed to parse SSE data:', e);
+                    }
+                }
+            }
         }
         
     } catch (err) {
