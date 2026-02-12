@@ -17,6 +17,7 @@ const GESTURE_CONFIG = {
     
     // Selection
     SELECT_COOLDOWN: 1500,        // Milliseconds between selections
+    POST_SELECT_COOLDOWN: 3000,   // Milliseconds to wait after selecting a card before allowing next selection
     VELOCITY_THRESHOLD: 1,        // Max velocity to allow selection (cards must be stable)
 };
 
@@ -293,9 +294,12 @@ function selectCurrentCard() {
     // Add to selected strip
     addToSelectedStrip(cardInfo, state.selectedCards.length);
 
-    // Unlock after animation
+    // Unlock after animation and enforce post-selection cooldown
     setTimeout(() => {
         state.isSelecting = false;
+        // Set lastGestureTime to enforce cooldown period before next selection
+        state.lastGestureTime = Date.now();
+        
         if (state.selectedCards.length >= 3) {
             debugLog("All 3 cards selected! Transitioning to result...");
             setTimeout(() => {
@@ -303,6 +307,12 @@ function selectCurrentCard() {
                 renderSpread();
                 performReading();
             }, 1000);
+        } else {
+            // Show feedback to wait before next selection
+            feedback.innerText = `等待 ${GESTURE_CONFIG.POST_SELECT_COOLDOWN / 1000} 秒后可选择下一张...`;
+            setTimeout(() => {
+                feedback.innerText = '等待手势...';
+            }, GESTURE_CONFIG.POST_SELECT_COOLDOWN);
         }
     }, 1200);
 }
@@ -422,6 +432,13 @@ function handleGesture(gesture, landmarks) {
 
     // 2. Static gesture for selection (HIGH confidence required)
     if (score >= GESTURE_CONFIG.SELECT_CONFIDENCE && (name === 'Thumb_Up' || name === 'Closed_Fist')) {
+        // Check if still in cooldown period
+        const cooldownRemaining = GESTURE_CONFIG.POST_SELECT_COOLDOWN - (now - state.lastGestureTime);
+        if (cooldownRemaining > 0) {
+            feedback.innerText = `请等待 ${Math.ceil(cooldownRemaining / 1000)} 秒...`;
+            return;
+        }
+        
         feedback.innerText = `手势: ${name} (${(score*100).toFixed(0)}%)`;
         if (now - state.lastGestureTime > GESTURE_CONFIG.SELECT_COOLDOWN) {
             // Only select when carousel is nearly stopped
