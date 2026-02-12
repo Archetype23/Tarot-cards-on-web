@@ -213,6 +213,26 @@ async function performReading() {
     const readingContent = document.getElementById('reading-content');
     readingContent.innerHTML = '<p class="loading-text">正在连接宇宙能量...</p>';
     
+    // Load API Key from config file
+    let apiKey = null;
+    try {
+        const configResponse = await fetch('config.conf');
+        const configText = await configResponse.text();
+        const match = configText.match(/DEEPSEEK_API_KEY=(.+)/);
+        if (match && match[1]) {
+            apiKey = match[1].trim();
+        }
+    } catch (err) {
+        console.warn("Could not load config file:", err);
+    }
+
+    if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
+        readingContent.innerHTML = `<p>⚠️ 未配置 DeepSeek API Key</p>
+        <p>请编辑 <code>config.conf</code> 文件，填入你的 API Key:</p>
+        <p><code>DEEPSEEK_API_KEY=your_key_here</code></p>`;
+        return;
+    }
+    
     // Construct Prompt
     const cardsText = state.selectedCards.map((c, i) => 
         `第${i+1}张 (${['过去', '现在', '未来'][i]}): ${c.name}`
@@ -232,12 +252,11 @@ async function performReading() {
 
     // Call DeepSeek API
     try {
-        const API_KEY = 'YOUR_DEEPSEEK_API_KEY'; // Replace with your DeepSeek API Key
         const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_KEY}`
+                'Authorization': `Bearer ${apiKey}`
             },
             body: JSON.stringify({
                 model: "deepseek-chat",
@@ -258,8 +277,7 @@ async function performReading() {
         
     } catch (err) {
         console.error("Reading failed:", err);
-        readingContent.innerHTML = `<p>宇宙信号连接中断... 请稍后再试。<br>错误信息: ${err.message}</p>
-        <p>（请在代码中配置有效的 API Key）</p>`;
+        readingContent.innerHTML = `<p>宇宙信号连接中断... 请稍后再试。<br>错误信息: ${err.message}</p>`;
     }
 }
 

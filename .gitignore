@@ -1,0 +1,25 @@
+# Configuration files
+config.conf
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+*.log
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build and dependencies
+node_modules/
+dist/
+build/
+
+# Cache
+.cache/
+*.tmp
