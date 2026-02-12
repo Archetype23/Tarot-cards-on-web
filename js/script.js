@@ -2,7 +2,7 @@ import {
     GestureRecognizer,
     FilesetResolver,
     DrawingUtils
-} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/vision_bundle.js";
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.js";
 
 // --- State Management ---
 const state = {
@@ -42,7 +42,7 @@ async function init() {
         // Initialize MediaPipe Gesture Recognizer
     try {
         const vision = await FilesetResolver.forVisionTasks(
-            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
         );
         
         state.gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
@@ -232,7 +232,7 @@ async function performReading() {
 
     // Call DeepSeek API
     try {
-        const API_KEY = 'sk-8eafc256d0044f44b5f0e5bd70af65cf'; // User needs to provide this
+        const API_KEY = 'YOUR_DEEPSEEK_API_KEY'; // Replace with your DeepSeek API Key
         const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
             method: 'POST',
             headers: {
