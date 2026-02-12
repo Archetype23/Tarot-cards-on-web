@@ -72,14 +72,14 @@ async function init() {
         debugLog("Loading FilesetResolver...");
 
         const vision = await FilesetResolver.forVisionTasks(
-            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
         );
         debugLog("FilesetResolver loaded, creating GestureRecognizer...");
         dbg.mpStatus.innerText = "正在加载模型...";
 
         state.gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
             baseOptions: {
-                modelAssetPath: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
+                modelAssetPath: "https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/gesture_recognizer.task",
                 delegate: "GPU"
             },
             runningMode: "VIDEO",
@@ -96,14 +96,23 @@ async function init() {
         debugLog("MediaPipe FAILED: " + err.message);
     }
 
-    // 3. Start detection loop once video is playing
-    video.addEventListener('loadeddata', () => {
-        debugLog("Video loadeddata fired. videoWidth=" + video.videoWidth + " videoHeight=" + video.videoHeight);
-        // Match canvas size to video intrinsic size
+    // 3. Start detection loop
+    // The 'loadeddata' event may have already fired while we were loading MediaPipe.
+    // So check video.readyState directly as well.
+    if (video.readyState >= 2) {
+        debugLog("Video already ready (readyState=" + video.readyState + "), starting loop immediately.");
         debugCanvas.width = video.videoWidth;
         debugCanvas.height = video.videoHeight;
         predictWebcam();
-    });
+    } else {
+        debugLog("Waiting for video loadeddata event...");
+        video.addEventListener('loadeddata', () => {
+            debugLog("Video loadeddata fired. videoWidth=" + video.videoWidth + " videoHeight=" + video.videoHeight);
+            debugCanvas.width = video.videoWidth;
+            debugCanvas.height = video.videoHeight;
+            predictWebcam();
+        });
+    }
 }
 
 // --- Navigation ---
