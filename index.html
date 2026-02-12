@@ -10,13 +10,29 @@
 </head>
 <body>
     <div id="app">
+        <!-- Shared webcam (outside any screen so it's never hidden by screen transitions) -->
+        <video id="webcam" autoplay playsinline></video>
+        <canvas id="debug-canvas"></canvas>
+
+        <!-- Debug Panel -->
+        <div id="debug-panel">
+            <h4>🔧 调试面板</h4>
+            <p>MediaPipe: <span id="dbg-mp-status">加载中...</span></p>
+            <p>摄像头: <span id="dbg-cam-status">未连接</span></p>
+            <p>帧计数: <span id="dbg-frame-count">0</span></p>
+            <p>手部检测: <span id="dbg-hand-detected">否</span></p>
+            <p>手势: <span id="dbg-gesture">无</span></p>
+            <p>置信度: <span id="dbg-score">0</span></p>
+            <p>手腕X: <span id="dbg-wrist-x">-</span></p>
+            <p>当前屏幕: <span id="dbg-screen">intro</span></p>
+        </div>
+
         <!-- Intro Screen -->
         <section id="intro-screen" class="screen active">
             <h1>🔮 AI 塔罗占卜 🔮</h1>
             <p>通过手势控制，抽取你的命运之牌</p>
             <div class="camera-check">
-                <p>请确保已开启前置摄像头</p>
-                <video id="webcam" autoplay playsinline></video>
+                <p>请确保已开启前置摄像头（查看右下角画面）</p>
             </div>
             <button id="start-btn" class="btn">开始占卜</button>
         </section>
